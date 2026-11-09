@@ -1,46 +1,67 @@
-using TMPro;
-using UnityEngine;
-using UnityEngine.UI;
+using TMPro;            // TMP_InputField, TMP_Text (TextMeshPro UI)
+using UnityEngine;      // MonoBehaviour, GameObject
+using UnityEngine.UI;   // Button
 
-// 화면(패널) 전환과 UI 입력 처리를 담당하는 스크립트.
-// 닉네임 "검사"는 PlayerSession에 맡기고, 여기서는 결과를 화면에 보여주기만 한다.
+// [역할] 화면(패널) 전환과 UI 입력 처리를 담당한다.
+//
+// - 닉네임이 올바른지 "검사"하는 일은 PlayerSession에 맡긴다.
+// - UIManager는 검사 결과를 화면에 보여주고, 통과하면 GameManager에 게임 시작을 요청한다.
+// - 이렇게 역할을 나누면, 나중에 서버 검사 로직이 추가돼도 UI 코드는 거의 바꿀 필요가 없다.
 public class UIManager : MonoBehaviour
 {
+    // [Header("...")]: Inspector에서 칸들을 묶어 보여주는 제목. 코드 동작에는 영향 없음.
     [Header("Panels")]
-    [SerializeField] private GameObject mainMenuPanel;
-    [SerializeField] private GameObject hudPanel;
+    [SerializeField] private GameObject mainMenuPanel; // 메인 메뉴 화면 (닉네임 입력)
+    [SerializeField] private GameObject hudPanel;      // 게임 중 화면 (점수 표시)
 
     [Header("Main Menu")]
-    [SerializeField] private TMP_InputField nicknameInput;
-    [SerializeField] private Button startButton;
-    [SerializeField] private TMP_Text errorText;
+    [SerializeField] private TMP_InputField nicknameInput; // 닉네임 입력창
+    [SerializeField] private Button startButton;           // 시작 버튼
+    [SerializeField] private TMP_Text errorText;           // 오류 메시지 표시용 텍스트
 
     [Header("References")]
-    [SerializeField] private GameManager gameManager;
+    [SerializeField] private GameManager gameManager;     // 게임 시작을 요청할 대상
 
+    // Start(): 게임이 실행되고 첫 프레임 직전에 Unity가 자동으로 한 번 호출한다.
     private void Start()
     {
-        nicknameInput.characterLimit = PlayerSession.MaxLength;        // 12자 넘게 입력 자체를 막음
-        startButton.onClick.AddListener(OnStartClicked);               // 버튼 클릭 시 실행
-        nicknameInput.onSubmit.AddListener(_ => OnStartClicked());     // Enter 키로도 시작
-        errorText.text = "";
-        ShowPanel(mainMenuPanel);
+        // 입력창에 12자 넘게 입력 자체를 못 하게 막는다. (숫자는 PlayerSession의 상수를 그대로 사용)
+        nicknameInput.characterLimit = PlayerSession.MaxLength;
+
+        // AddListener: "이 이벤트가 일어나면 이 함수를 실행해라"라고 등록하는 것.
+        // Inspector의 On Click() 칸 대신 코드로 연결해서, 연결 상태를 코드에서 바로 확인할 수 있다.
+        startButton.onClick.AddListener(OnStartClicked);
+
+        // 입력창에서 Enter를 누르면(onSubmit) 시작 버튼과 같은 동작을 한다.
+        // "_ => OnStartClicked()" 는 람다식: onSubmit이 넘겨주는 입력 문자열(_)은 쓰지 않고 함수만 호출한다.
+        nicknameInput.onSubmit.AddListener(_ => OnStartClicked());
+
+        errorText.text = "";       // 처음에는 오류 메시지를 비워둔다.
+        ShowPanel(mainMenuPanel);  // 게임 실행 시 메인 메뉴만 보이게 한다.
     }
 
+    // 시작 버튼 클릭 또는 Enter 입력 시 실행된다.
     private void OnStartClicked()
     {
+        // 닉네임 검사. 실패하면(! = not) 오류 메시지를 보여주고 함수를 끝낸다(return).
         if (!PlayerSession.TrySetNickname(nicknameInput.text, out string error))
         {
             errorText.text = error;
             return;
         }
 
+        // 검사 통과 → 게임 시작 요청
         gameManager.StartGame();
     }
 
+    // GameManager가 호출: 게임 화면(HUD)으로 전환한다.
+    // "=>" 는 한 줄짜리 함수를 짧게 쓰는 문법. { ShowPanel(hudPanel); } 와 같다.
     public void ShowGameScreen() => ShowPanel(hudPanel);
 
-    // 전달받은 패널 하나만 켜고 나머지는 끈다.
+    // 전달받은 패널 하나만 켜고, 나머지는 끈다.
+    // SetActive(true/false): GameObject를 켜고 끄는 함수.
+    // (target == mainMenuPanel)은 같으면 true, 다르면 false가 되므로 if문 없이 한 줄로 처리된다.
+    // 다음 단계에서 게임 오버/랭킹 패널이 생기면 여기에 한 줄씩 추가한다.
     private void ShowPanel(GameObject target)
     {
         mainMenuPanel.SetActive(target == mainMenuPanel);
