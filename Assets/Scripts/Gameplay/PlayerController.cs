@@ -11,6 +11,9 @@ public class PlayerController : MonoBehaviour
     // 초당 이동 거리. Inspector에서 값을 바꿔가며 조작감을 조절할 수 있다.
     [SerializeField] private float moveSpeed = 8f;
 
+    // 운석에 맞았을 때 게임 오버를 알릴 대상.
+    [SerializeField] private GameManager gameManager;
+
     // 발소리 재생용. 걷는 동안 stepInterval초마다 한 번씩 재생한다.
     [SerializeField] private SoundManager soundManager;
     [SerializeField] private float stepInterval = 0.25f;
@@ -70,5 +73,17 @@ public class PlayerController : MonoBehaviour
             soundManager.PlayStep();
             stepTimer = stepInterval;
         }
+    }
+
+    // OnTriggerEnter2D: 내 Collider2D가 다른 Trigger Collider2D(운석)와 겹치기 시작할 때 Unity가 자동 호출한다.
+    // 조건: 둘 중 하나에 Rigidbody2D가 있어야 한다 → Player에 Kinematic Rigidbody2D를 붙여 두었다.
+    // 지금 Collider가 있는 오브젝트는 운석뿐이라 상대가 무엇인지 따로 검사하지 않는다.
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        // 충돌 이벤트는 컴포넌트가 꺼져 있어도(enabled = false) 호출된다.
+        // 이미 게임 오버라 꺼진 상태면 무시 → 운석 여러 개에 동시에 맞아도 게임 오버가 한 번만 일어난다.
+        if (!enabled) return;
+
+        gameManager.GameOver();
     }
 }

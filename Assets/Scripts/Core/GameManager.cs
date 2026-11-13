@@ -2,8 +2,8 @@ using UnityEngine; // MonoBehaviour, Debug, SerializeField 등 Unity 기능을 �
 
 // [역할] 게임의 흐름(시작 → 플레이 → 종료)을 총괄한다.
 //
-// - 지금(4단계)은 "게임 시작", "플레이어 이동 허용", "장애물 생성 시작"을 담당한다.
-// - 다음 단계에서 충돌 시 게임 오버, 점수 계산 시작/정지를 여기에 추가한다.
+// - 지금(5단계)은 게임 시작(이동·장애물 생성·BGM 시작)과 충돌 시 게임 오버(정지)를 담당한다.
+// - 다음 단계에서 점수 계산, 게임 오버 화면, 다시 시작을 여기에 추가한다.
 // - MonoBehaviour를 상속했으므로 Scene의 GameObject(GameManager)에 붙여서 사용한다.
 public class GameManager : MonoBehaviour
 {
@@ -36,6 +36,25 @@ public class GameManager : MonoBehaviour
 
         // 메뉴 배경음 → 게임 배경음으로 교체
         soundManager.PlayGameBgm();
+    }
+
+    // 게임 오버. 플레이어가 운석에 맞으면 PlayerController가 호출한다.
+    // (게임 오버 화면과 다시 시작은 7단계에서 추가)
+    public void GameOver()
+    {
+        // 조작과 운석 생성을 멈춘다.
+        player.enabled = false;
+        spawner.enabled = false;
+
+        // Time.timeScale: 게임 시간의 흐름 속도(1 = 보통, 0 = 정지).
+        // 0으로 하면 Time.deltaTime이 0이 되어 떨어지던 운석과 애니메이션이 그 자리에 멈춘다.
+        Time.timeScale = 0f;
+
+        // 배경음을 끄고 충돌음을 낸다. (소리는 timeScale의 영향을 받지 않는다)
+        soundManager.StopBgm();
+        soundManager.PlayHit();
+
+        Debug.Log("Game Over");
 
         // Console 창에 출력되는 확인용 메시지. 게임 화면에는 보이지 않는다.
         Debug.Log($"Game started. Nickname: {PlayerSession.Nickname}");

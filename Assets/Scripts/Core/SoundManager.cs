@@ -18,13 +18,16 @@ public class SoundManager : MonoBehaviour
     [Header("SFX")]
     [SerializeField] private AudioClip stepSfx;   // 플레이어 발소리
     [SerializeField] private AudioClip meteorSfx; // 운석 낙하 소리
+    [SerializeField] private AudioClip hitSfx;    // 운석에 맞았을 때 충돌 소리
 
     public void PlayTitleBgm() => PlayBgm(titleBgm);
     public void PlayGameBgm() => PlayBgm(gameBgm);
+    public void StopBgm() => bgmSource.Stop();
 
     // PlayOneShot: 지금 나는 소리를 끊지 않고 위에 겹쳐서 한 번 재생한다. (운석이 연달아 떨어져도 소리가 다 들림)
     public void PlayStep() => sfxSource.PlayOneShot(stepSfx);
     public void PlayMeteor() => sfxSource.PlayOneShot(meteorSfx);
+    public void PlayHit() => sfxSource.PlayOneShot(hitSfx);
 
     // 배경음 교체: 재생할 곡을 바꾸고 처음부터 튼다.
     private void PlayBgm(AudioClip clip)
