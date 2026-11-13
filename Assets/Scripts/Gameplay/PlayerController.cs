@@ -2,7 +2,7 @@ using UnityEngine;                // MonoBehaviour, Transform, Camera, Mathf 등
 using UnityEngine.InputSystem;    // Keyboard (새 Input System)
 
 // [역할] 키보드 입력(A/D, ←/→)으로 플레이어를 좌우로 움직이고, 화면 밖으로 나가지 못하게 막는다.
-//        이동 방향에 맞춰 걷기/대기 애니메이션도 바꿔준다.
+//        이동 방향에 맞춰 걷기/대기 애니메이션과 발소리도 재생한다.
 //
 // - 게임 시작 전에는 GameManager가 이 컴포넌트를 꺼둔다(enabled = false).
 //   컴포넌트가 꺼져 있으면 Update()가 호출되지 않으므로 메뉴 화면에서는 움직이지 않는다.
@@ -10,6 +10,11 @@ public class PlayerController : MonoBehaviour
 {
     // 초당 이동 거리. Inspector에서 값을 바꿔가며 조작감을 조절할 수 있다.
     [SerializeField] private float moveSpeed = 8f;
+
+    // 발소리 재생용. 걷는 동안 stepInterval초마다 한 번씩 재생한다.
+    [SerializeField] private SoundManager soundManager;
+    [SerializeField] private float stepInterval = 0.25f;
+    private float stepTimer; // 다음 발소리까지 남은 시간
 
     // 플레이어가 갈 수 있는 x 좌표의 최대값. (왼쪽 끝은 -limitX)
     private float limitX;
@@ -55,5 +60,15 @@ public class PlayerController : MonoBehaviour
         if (input > 0) animator.Play("WalkRight");
         else if (input < 0) animator.Play("WalkLeft");
         else animator.Play("Idle");
+
+        // 발소리: 움직이는 동안 타이머가 0 이하가 될 때마다 재생.
+        // 멈추면 타이머를 0으로 → 다시 걷기 시작하는 순간 바로 첫 발소리가 난다.
+        if (input == 0) { stepTimer = 0f; return; }
+        stepTimer -= Time.deltaTime;
+        if (stepTimer <= 0f)
+        {
+            soundManager.PlayStep();
+            stepTimer = stepInterval;
+        }
     }
 }
