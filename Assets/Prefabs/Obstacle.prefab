@@ -101,7 +101,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 448e163d15b116910f6e38c523735726, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fallSpeed: 5
 --- !u!58 &1500000005
 CircleCollider2D:
   m_ObjectHideFlags: 0

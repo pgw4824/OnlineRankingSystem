@@ -19,6 +19,11 @@ public class UIManager : MonoBehaviour
     [SerializeField] private Button startButton;           // 시작 버튼
     [SerializeField] private TMP_Text errorText;           // 오류 메시지 표시용 텍스트
 
+    [Header("HUD")]
+    [SerializeField] private TMP_Text scoreText;           // 게임 중 점수 표시
+    [SerializeField] private TMP_Text levelText;           // 현재 레벨 표시 (점수 아래)
+    [SerializeField] private TMP_Text levelUpText;         // 레벨업 순간 화면 가운데에 잠깐 뜨는 큰 글자
+
     [Header("References")]
     [SerializeField] private GameManager gameManager;     // 게임 시작을 요청할 대상
 
@@ -57,6 +62,23 @@ public class UIManager : MonoBehaviour
     // GameManager가 호출: 게임 화면(HUD)으로 전환한다.
     // "=>" 는 한 줄짜리 함수를 짧게 쓰는 문법. { ShowPanel(hudPanel); } 와 같다.
     public void ShowGameScreen() => ShowPanel(hudPanel);
+
+    // ScoreManager가 매 프레임 호출: HUD의 점수 글자를 바꾼다.
+    public void UpdateScore(int score) => scoreText.text = $"Score: {score}";
+
+    // ObstacleSpawner가 레벨이 오를 때 호출: 레벨 글자를 바꾸고, 가운데에 큰 글자를 1.5초 동안 띄운다.
+    public void ShowLevelUp(int level)
+    {
+        levelText.text = $"LEVEL {level}";
+        levelUpText.text = $"LEVEL {level}!";
+        levelUpText.gameObject.SetActive(true);
+
+        // Invoke(함수 이름, 초): 지정한 시간 뒤에 함수를 한 번 실행한다.
+        // nameof(HideLevelUp)은 "HideLevelUp" 문자열과 같지만, 오타가 나면 컴파일 오류로 알려줘서 더 안전하다.
+        Invoke(nameof(HideLevelUp), 1.5f);
+    }
+
+    private void HideLevelUp() => levelUpText.gameObject.SetActive(false);
 
     // 전달받은 패널 하나만 켜고, 나머지는 끈다.
     // SetActive(true/false): GameObject를 켜고 끄는 함수.

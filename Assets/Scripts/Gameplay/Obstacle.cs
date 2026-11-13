@@ -5,8 +5,10 @@ using UnityEngine; // MonoBehaviour, Transform, Camera, Time 등
 // - 이 스크립트는 Obstacle 프리팹에 붙어 있고, ObstacleSpawner가 프리팹을 복사(Instantiate)해서 만든다.
 public class Obstacle : MonoBehaviour
 {
-    // 초당 떨어지는 거리. 프리팹 Inspector에서 조절할 수 있다.
-    [SerializeField] private float fallSpeed = 5f;
+    // 초당 떨어지는 거리. 레벨에 따라 달라지므로 ObstacleSpawner가 생성 직후 SetSpeed로 정해준다.
+    private float fallSpeed;
+
+    public void SetSpeed(float speed) => fallSpeed = speed;
 
     // Update(): 매 프레임마다 호출된다.
     private void Update()

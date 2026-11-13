@@ -19,6 +19,7 @@ public class SoundManager : MonoBehaviour
     [SerializeField] private AudioClip stepSfx;   // 플레이어 발소리
     [SerializeField] private AudioClip meteorSfx; // 운석 낙하 소리
     [SerializeField] private AudioClip hitSfx;    // 운석에 맞았을 때 충돌 소리
+    [SerializeField] private AudioClip levelUpSfx; // 레벨업 알림음
 
     public void PlayTitleBgm() => PlayBgm(titleBgm);
     public void PlayGameBgm() => PlayBgm(gameBgm);
@@ -29,10 +30,19 @@ public class SoundManager : MonoBehaviour
     public void PlayMeteor() => sfxSource.PlayOneShot(meteorSfx);
     public void PlayHit() => sfxSource.PlayOneShot(hitSfx);
 
-    // 배경음 교체: 재생할 곡을 바꾸고 처음부터 튼다.
+    // 레벨업: 알림음을 내고, 배경음을 5%씩 빠르게(최대 1.3배) 해서 긴장감을 높인다.
+    // pitch: 재생 속도. 1 = 원래 속도, 1.1 = 10% 빠르고 음도 살짝 높아진다.
+    public void PlayLevelUp()
+    {
+        sfxSource.PlayOneShot(levelUpSfx);
+        bgmSource.pitch = Mathf.Min(bgmSource.pitch + 0.05f, 1.3f);
+    }
+
+    // 배경음 교체: 재생할 곡을 바꾸고, 속도를 원래대로 돌린 뒤 처음부터 튼다.
     private void PlayBgm(AudioClip clip)
     {
         bgmSource.clip = clip;
+        bgmSource.pitch = 1f;
         bgmSource.Play();
     }
 }
