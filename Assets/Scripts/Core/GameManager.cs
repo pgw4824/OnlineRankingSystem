@@ -1,10 +1,11 @@
 using UnityEngine;                // MonoBehaviour, Debug, SerializeField 등 Unity 기능을 쓰기 위해 필요
 using UnityEngine.SceneManagement; // SceneManager (Scene 다시 불러오기)
 
-// [역할] 게임의 흐름(시작 → 플레이 → 종료 → 다시 시작)을 총괄한다.
+// [역할] 게임의 흐름(시작 → 플레이 → 종료 → 다시 시작/메뉴)을 총괄하고, 랭킹 서비스에 기록을 요청한다.
 //
 // - 게임 시작 시 이동·장애물 생성·점수 계산·BGM을 켜고, 충돌 시 게임 오버로 모두 멈춘다.
-// - 다시 시작은 Scene을 새로 불러오는 방식 → 운석·점수·레벨·플레이어 위치가 한 번에 처음 상태로 돌아간다.
+// - 다시 시작/메뉴는 Scene을 새로 불러오는 방식 → 운석·점수·레벨·플레이어 위치가 한 번에 처음 상태로 돌아간다.
+// - 랭킹은 IRankingService를 통해서만 다룬다 → 지금은 가짜(Mock), 나중에 서버로 바꿔도 이 파일은 한 줄만 바뀐다.
 // - MonoBehaviour를 상속했으므로 Scene의 GameObject(GameManager)에 붙여서 사용한다.
 public class GameManager : MonoBehaviour
 {
@@ -16,6 +17,13 @@ public class GameManager : MonoBehaviour
     [SerializeField] private ObstacleSpawner spawner; // 시작 전에는 꺼두고, 게임 시작 시 켤 장애물 생성기
     [SerializeField] private ScoreManager scoreManager; // 시작 전에는 꺼두고, 게임 시작 시 켤 점수 계산기
     [SerializeField] private SoundManager soundManager; // 화면에 맞는 배경음 재생
+
+    // 랭킹 서비스. 인터페이스는 Inspector에 연결할 수 없어서 코드에서 new로 만든다.
+    // ※ 지금은 가짜 데이터(Mock). 서버가 준비되면 이 한 줄만 new ServerRankingService(...)로 바꾸면 된다.
+    private IRankingService rankingService = new MockRankingService();
+
+    // 랭킹 화면에 보여줄 인원 수 (기획서: 상위 10명)
+    private const int RankingCount = 10;
 
     // RESTART를 눌러 Scene을 다시 불러온 것인지 기억하는 표시.
     // static: 객체가 아닌 클래스에 속한 변수라서, Scene을 다시 불러와 GameManager가 새로 만들어져도 값이 남아 있다.
@@ -36,7 +44,7 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            soundManager.PlayTitleBgm(); // 처음 실행이면 메인 메뉴 배경음
+            soundManager.PlayTitleBgm(); // 처음 실행이거나 메뉴로 돌아온 경우 메인 메뉴 배경음
         }
     }
 
@@ -53,6 +61,11 @@ public class GameManager : MonoBehaviour
 
         // 메뉴 배경음 → 게임 배경음으로 교체
         soundManager.PlayGameBgm();
+
+        // 닉네임 등록 요청 (서버: POST /api/users). 결과를 기다리지 않고 게임은 바로 시작한다.
+        // 다시 시작할 때마다 호출되므로, 서버는 이미 있는 닉네임이면 성공으로 처리하도록 맞출 예정.
+        // success => ... : 등록 결과(bool)를 받아 실행할 콜백 함수(람다식)
+        rankingService.RegisterUser(PlayerSession.Nickname, success => Debug.Log($"Register user: {success}"));
 
         // Console 창에 출력되는 확인용 메시지. 게임 화면에는 보이지 않는다.
         Debug.Log($"Game started. Nickname: {PlayerSession.Nickname}");
@@ -77,17 +90,32 @@ public class GameManager : MonoBehaviour
         // 게임 오버 화면에 최종 점수와 레벨을 보여준다.
         uiManager.ShowGameOver(scoreManager.Score, spawner.Level);
 
-        Debug.Log($"Game Over. Score: {scoreManager.Score}");
+        // 내 기록을 랭킹에 등록한다 (서버: POST /api/scores).
+        // new RankingEntry { ... }: 객체를 만들면서 필드 값을 바로 채우는 문법(객체 초기화)
+        RankingEntry myEntry = new RankingEntry { nickname = PlayerSession.Nickname, score = scoreManager.Score };
+        rankingService.SubmitScore(myEntry, success => Debug.Log($"Submit score {myEntry.score}: {success}"));
     }
 
-    // 다시 시작. 게임 오버 화면의 RESTART 버튼을 누르면 UIManager가 호출한다.
-    public void Restart()
+    // 랭킹 보기. 게임 오버 화면의 RANKING 버튼을 누르면 UIManager가 호출한다.
+    public void ShowRanking()
+    {
+        // 먼저 패널을 "Loading..." 상태로 연다. (서버는 응답이 늦게 오기 때문)
+        uiManager.OpenRankingPanel();
+
+        // 응답이 오면 콜백이 실행되어 표를 채운다. Mock은 즉시, 서버는 응답이 온 뒤에 실행된다.
+        rankingService.GetTopRankings(RankingCount, list => uiManager.ShowRanking(list, scoreManager.Score));
+    }
+
+    // RESTART 버튼 → 메뉴 없이 바로 새 게임 / MENU 버튼 → 메인 메뉴
+    public void Restart() => ReloadScene(true);
+    public void GoToMenu() => ReloadScene(false);
+
+    // 현재 Scene을 처음부터 다시 불러온다. 남아 있던 운석도 이때 모두 사라진다.
+    private void ReloadScene(bool restart)
     {
         // timeScale은 Scene을 다시 불러와도 0으로 남아 있으므로 꼭 1로 되돌려야 한다. (안 하면 다시 시작해도 멈춰 있음)
         Time.timeScale = 1f;
-        isRestart = true;
-
-        // 현재 Scene을 처음부터 다시 불러온다. 남아 있던 운석도 이때 모두 사라진다.
+        isRestart = restart;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }

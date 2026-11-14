@@ -1,3 +1,4 @@
+using System.Collections.Generic; // List
 using TMPro;            // TMP_InputField, TMP_Text (TextMeshPro UI)
 using UnityEngine;      // MonoBehaviour, GameObject
 using UnityEngine.UI;   // Button
@@ -13,7 +14,8 @@ public class UIManager : MonoBehaviour
     [Header("Panels")]
     [SerializeField] private GameObject mainMenuPanel; // 메인 메뉴 화면 (닉네임 입력)
     [SerializeField] private GameObject hudPanel;      // 게임 중 화면 (점수 표시)
-    [SerializeField] private GameObject gameOverPanel; // 게임 오버 화면 (최종 결과 + 다시 시작)
+    [SerializeField] private GameObject gameOverPanel; // 게임 오버 화면 (최종 결과 + 버튼 3개)
+    [SerializeField] private GameObject rankingPanel;  // 랭킹 화면 (TOP 10 표)
 
     [Header("Main Menu")]
     [SerializeField] private TMP_InputField nicknameInput; // 닉네임 입력창
@@ -28,6 +30,15 @@ public class UIManager : MonoBehaviour
     [Header("Game Over")]
     [SerializeField] private TMP_Text resultText;          // 최종 점수와 레벨
     [SerializeField] private Button restartButton;         // 다시 시작 버튼
+    [SerializeField] private Button rankingButton;         // 랭킹 확인 버튼
+    [SerializeField] private Button menuButton;            // 메인 메뉴 버튼
+
+    [Header("Ranking")]
+    // 표의 세 열. 각 글자에 10줄을 줄바꿈(\n)으로 이어 붙여 표처럼 보이게 한다.
+    [SerializeField] private TMP_Text rankColumn;          // 순위 열
+    [SerializeField] private TMP_Text nameColumn;          // 닉네임 열
+    [SerializeField] private TMP_Text scoreColumn;         // 점수 열
+    [SerializeField] private Button closeButton;           // 랭킹 닫기 버튼
 
     [Header("References")]
     [SerializeField] private GameManager gameManager;     // 게임 시작을 요청할 대상
@@ -48,8 +59,17 @@ public class UIManager : MonoBehaviour
         // "_ => OnStartClicked()" 는 람다식: onSubmit이 넘겨주는 입력 문자열(_)은 쓰지 않고 함수만 호출한다.
         nicknameInput.onSubmit.AddListener(_ => OnStartClicked());
 
-        // RESTART 버튼 → GameManager.Restart 실행
+        // 게임 오버 화면 버튼 3개 → GameManager의 각 함수 실행
         restartButton.onClick.AddListener(gameManager.Restart);
+        rankingButton.onClick.AddListener(gameManager.ShowRanking);
+        menuButton.onClick.AddListener(gameManager.GoToMenu);
+
+        // CLOSE 버튼 → 랭킹 화면을 닫고 게임 오버 화면으로 돌아간다.
+        // "() => ..." 는 받는 값이 없는 람다식. onClick에는 매개변수 없는 함수만 등록할 수 있어서 이렇게 감싼다.
+        closeButton.onClick.AddListener(() => ShowPanel(gameOverPanel));
+
+        // 메뉴로 돌아온 경우, 지난번 닉네임을 입력창에 미리 채워둔다. (처음 실행이면 Nickname이 null이라 건너뜀)
+        if (PlayerSession.Nickname != null) nicknameInput.text = PlayerSession.Nickname;
 
         errorText.text = "";       // 처음에는 오류 메시지를 비워둔다.
         ShowPanel(mainMenuPanel);  // 게임 실행 시 메인 메뉴만 보이게 한다.
@@ -97,14 +117,58 @@ public class UIManager : MonoBehaviour
         ShowPanel(gameOverPanel);
     }
 
+    // GameManager가 RANKING 버튼 때 호출: 랭킹 화면을 "Loading..." 상태로 연다.
+    // 서버는 응답이 늦게 오므로, 결과가 오기 전까지 빈 화면 대신 불러오는 중임을 보여준다.
+    public void OpenRankingPanel()
+    {
+        rankColumn.text = "";
+        nameColumn.text = "Loading...";
+        scoreColumn.text = "";
+        ShowPanel(rankingPanel);
+    }
+
+    // 랭킹 응답이 오면 GameManager의 콜백이 호출: 표를 채운다. 내 기록(닉네임과 점수가 같은 줄)은 노란색으로 강조.
+    // 화면 전환(ShowPanel)은 하지 않는다 → 응답이 늦게 와서 그사이 CLOSE를 눌렀어도 화면이 갑자기 바뀌지 않는다.
+    public void ShowRanking(List<RankingEntry> list, int myScore)
+    {
+        // 약속: 불러오기에 실패하면 null이 온다 (서버 연결 실패 등)
+        if (list == null)
+        {
+            nameColumn.text = "Failed to load";
+            return;
+        }
+
+        string ranks = "", names = "", scores = "";
+        bool foundMe = false; // 같은 닉네임·점수 기록이 여러 개여도 한 줄만 강조하기 위한 표시
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            bool isMe = !foundMe && list[i].nickname == PlayerSession.Nickname && list[i].score == myScore;
+            if (isMe) foundMe = true;
+
+            // <color=...>글자</color>: TMP의 rich text 문법. 그 부분만 색을 바꾼다.
+            // 조건 ? A : B (삼항 연산자): 조건이 true면 A, false면 B
+            string color = isMe ? "#FFD54A" : "#FFFFFF";
+            ranks += $"<color={color}>{i + 1}</color>\n";
+            // <noparse>: 닉네임에 "<b>" 같은 글자가 있어도 태그로 해석하지 않고 글자 그대로 보여준다.
+            names += $"<color={color}><noparse>{list[i].nickname}</noparse></color>\n";
+            scores += $"<color={color}>{list[i].score}</color>\n";
+        }
+
+        rankColumn.text = ranks;
+        nameColumn.text = names;
+        scoreColumn.text = scores;
+    }
+
     // 전달받은 패널 하나만 켜고, 나머지는 끈다.
     // SetActive(true/false): GameObject를 켜고 끄는 함수.
     // (target == mainMenuPanel)은 같으면 true, 다르면 false가 되므로 if문 없이 한 줄로 처리된다.
-    // 새 패널(랭킹 등)이 생기면 여기에 한 줄씩 추가한다.
+    // 새 패널이 생기면 여기에 한 줄씩 추가한다.
     private void ShowPanel(GameObject target)
     {
         mainMenuPanel.SetActive(target == mainMenuPanel);
         hudPanel.SetActive(target == hudPanel);
         gameOverPanel.SetActive(target == gameOverPanel);
+        rankingPanel.SetActive(target == rankingPanel);
     }
 }
