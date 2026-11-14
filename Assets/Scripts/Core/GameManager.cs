@@ -1,9 +1,10 @@
-using UnityEngine; // MonoBehaviour, Debug, SerializeField 등 Unity 기능을 쓰기 위해 필요
+using UnityEngine;                // MonoBehaviour, Debug, SerializeField 등 Unity 기능을 쓰기 위해 필요
+using UnityEngine.SceneManagement; // SceneManager (Scene 다시 불러오기)
 
-// [역할] 게임의 흐름(시작 → 플레이 → 종료)을 총괄한다.
+// [역할] 게임의 흐름(시작 → 플레이 → 종료 → 다시 시작)을 총괄한다.
 //
 // - 게임 시작 시 이동·장애물 생성·점수 계산·BGM을 켜고, 충돌 시 게임 오버로 모두 멈춘다.
-// - 다음 단계에서 게임 오버 화면과 다시 시작을 여기에 추가한다.
+// - 다시 시작은 Scene을 새로 불러오는 방식 → 운석·점수·레벨·플레이어 위치가 한 번에 처음 상태로 돌아간다.
 // - MonoBehaviour를 상속했으므로 Scene의 GameObject(GameManager)에 붙여서 사용한다.
 public class GameManager : MonoBehaviour
 {
@@ -16,14 +17,27 @@ public class GameManager : MonoBehaviour
     [SerializeField] private ScoreManager scoreManager; // 시작 전에는 꺼두고, 게임 시작 시 켤 점수 계산기
     [SerializeField] private SoundManager soundManager; // 화면에 맞는 배경음 재생
 
+    // RESTART를 눌러 Scene을 다시 불러온 것인지 기억하는 표시.
+    // static: 객체가 아닌 클래스에 속한 변수라서, Scene을 다시 불러와 GameManager가 새로 만들어져도 값이 남아 있다.
+    private static bool isRestart;
+
     private void Start()
     {
-        soundManager.PlayTitleBgm(); // 메인 메뉴 배경음
-
         // enabled = false: 컴포넌트를 끈다 → Update()가 멈춰 메뉴에서는 이동·장애물 생성·점수 증가가 일어나지 않는다.
         player.enabled = false;
         spawner.enabled = false;
         scoreManager.enabled = false;
+
+        // 다시 시작이면 메뉴를 건너뛰고 바로 게임 시작 (닉네임은 static인 PlayerSession에 그대로 남아 있다)
+        if (isRestart)
+        {
+            isRestart = false;
+            StartGame();
+        }
+        else
+        {
+            soundManager.PlayTitleBgm(); // 처음 실행이면 메인 메뉴 배경음
+        }
     }
 
     // 게임을 시작한다. UIManager가 닉네임 검사를 통과한 뒤에 호출한다.
@@ -45,7 +59,6 @@ public class GameManager : MonoBehaviour
     }
 
     // 게임 오버. 플레이어가 운석에 맞으면 PlayerController가 호출한다.
-    // (게임 오버 화면과 다시 시작은 7단계에서 추가)
     public void GameOver()
     {
         // 조작, 운석 생성, 점수 증가를 멈춘다.
@@ -61,6 +74,20 @@ public class GameManager : MonoBehaviour
         soundManager.StopBgm();
         soundManager.PlayHit();
 
+        // 게임 오버 화면에 최종 점수와 레벨을 보여준다.
+        uiManager.ShowGameOver(scoreManager.Score, spawner.Level);
+
         Debug.Log($"Game Over. Score: {scoreManager.Score}");
+    }
+
+    // 다시 시작. 게임 오버 화면의 RESTART 버튼을 누르면 UIManager가 호출한다.
+    public void Restart()
+    {
+        // timeScale은 Scene을 다시 불러와도 0으로 남아 있으므로 꼭 1로 되돌려야 한다. (안 하면 다시 시작해도 멈춰 있음)
+        Time.timeScale = 1f;
+        isRestart = true;
+
+        // 현재 Scene을 처음부터 다시 불러온다. 남아 있던 운석도 이때 모두 사라진다.
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }

@@ -30,6 +30,9 @@ public class ObstacleSpawner : MonoBehaviour
     private float playTime; // 게임 시작 후 흐른 시간 (레벨 계산용)
     private int level = 1;  // 현재 레벨
 
+    // 게임 오버 화면에 최종 레벨을 보여주기 위한 읽기 전용 속성
+    public int Level => level;
+
     private void Update()
     {
         // 1) 레벨 계산: 10초 미만 → 1, 10~20초 → 2 ... (int)는 소수점을 버린다.

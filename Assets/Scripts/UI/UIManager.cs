@@ -13,6 +13,7 @@ public class UIManager : MonoBehaviour
     [Header("Panels")]
     [SerializeField] private GameObject mainMenuPanel; // 메인 메뉴 화면 (닉네임 입력)
     [SerializeField] private GameObject hudPanel;      // 게임 중 화면 (점수 표시)
+    [SerializeField] private GameObject gameOverPanel; // 게임 오버 화면 (최종 결과 + 다시 시작)
 
     [Header("Main Menu")]
     [SerializeField] private TMP_InputField nicknameInput; // 닉네임 입력창
@@ -24,11 +25,17 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TMP_Text levelText;           // 현재 레벨 표시 (점수 아래)
     [SerializeField] private TMP_Text levelUpText;         // 레벨업 순간 화면 가운데에 잠깐 뜨는 큰 글자
 
+    [Header("Game Over")]
+    [SerializeField] private TMP_Text resultText;          // 최종 점수와 레벨
+    [SerializeField] private Button restartButton;         // 다시 시작 버튼
+
     [Header("References")]
     [SerializeField] private GameManager gameManager;     // 게임 시작을 요청할 대상
 
-    // Start(): 게임이 실행되고 첫 프레임 직전에 Unity가 자동으로 한 번 호출한다.
-    private void Start()
+    // Awake(): 모든 오브젝트의 Start()보다 먼저 한 번 호출된다.
+    // Start가 아닌 Awake를 쓰는 이유: 다시 시작할 때 GameManager.Start()가 바로 게임 화면으로 바꾸는데,
+    // 이 함수가 그보다 늦게 실행되면 메인 메뉴로 덮어써 버리기 때문.
+    private void Awake()
     {
         // 입력창에 12자 넘게 입력 자체를 못 하게 막는다. (숫자는 PlayerSession의 상수를 그대로 사용)
         nicknameInput.characterLimit = PlayerSession.MaxLength;
@@ -40,6 +47,9 @@ public class UIManager : MonoBehaviour
         // 입력창에서 Enter를 누르면(onSubmit) 시작 버튼과 같은 동작을 한다.
         // "_ => OnStartClicked()" 는 람다식: onSubmit이 넘겨주는 입력 문자열(_)은 쓰지 않고 함수만 호출한다.
         nicknameInput.onSubmit.AddListener(_ => OnStartClicked());
+
+        // RESTART 버튼 → GameManager.Restart 실행
+        restartButton.onClick.AddListener(gameManager.Restart);
 
         errorText.text = "";       // 처음에는 오류 메시지를 비워둔다.
         ShowPanel(mainMenuPanel);  // 게임 실행 시 메인 메뉴만 보이게 한다.
@@ -80,13 +90,21 @@ public class UIManager : MonoBehaviour
 
     private void HideLevelUp() => levelUpText.gameObject.SetActive(false);
 
+    // GameManager가 게임 오버 때 호출: 게임 오버 화면으로 바꾸고 최종 결과를 보여준다. (\n = 줄바꿈)
+    public void ShowGameOver(int score, int level)
+    {
+        resultText.text = $"Score: {score}\nLEVEL {level}";
+        ShowPanel(gameOverPanel);
+    }
+
     // 전달받은 패널 하나만 켜고, 나머지는 끈다.
     // SetActive(true/false): GameObject를 켜고 끄는 함수.
     // (target == mainMenuPanel)은 같으면 true, 다르면 false가 되므로 if문 없이 한 줄로 처리된다.
-    // 다음 단계에서 게임 오버/랭킹 패널이 생기면 여기에 한 줄씩 추가한다.
+    // 새 패널(랭킹 등)이 생기면 여기에 한 줄씩 추가한다.
     private void ShowPanel(GameObject target)
     {
         mainMenuPanel.SetActive(target == mainMenuPanel);
         hudPanel.SetActive(target == hudPanel);
+        gameOverPanel.SetActive(target == gameOverPanel);
     }
 }
