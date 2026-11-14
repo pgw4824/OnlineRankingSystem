@@ -1,4 +1,4 @@
-// [역할] 현재 플레이어의 닉네임을 보관하고, 닉네임 규칙(2~12자)을 검사한다.
+// [역할] 현재 플레이어의 닉네임을 보관하고, 닉네임 규칙(2~12자, 한글·영문·숫자만)을 검사한다.
 //
 // - MonoBehaviour를 상속하지 않은 "순수 C# 클래스"라서 GameObject에 붙일 필요가 없다.
 // - static 클래스라서 객체를 만들지 않고 PlayerSession.Nickname 처럼 바로 사용한다.
@@ -30,9 +30,21 @@ public static class PlayerSession
         if (trimmed.Length < MinLength || trimmed.Length > MaxLength)
         {
             // $"...{변수}..." : 문자열 안에 변수 값을 넣는 문법 (문자열 보간)
-            // UI 폰트가 아직 한글을 지원하지 않아 메시지는 영어로 둔다.
             error = $"Nickname must be {MinLength}-{MaxLength} characters.";
             return false;
+        }
+
+        // 한 글자씩 검사: 한글·영문·숫자만 허용한다. (특수문자, 띄어쓰기, 이모지 등은 폰트에 없거나 랭킹 표시가 깨질 수 있음)
+        // foreach: 문자열의 글자를 처음부터 끝까지 하나씩 c에 담아 반복한다.
+        // char는 내부적으로 번호(유니코드)라서 >=, <= 로 범위를 비교할 수 있다. '가'~'힣'은 완성된 한글 전체 범위.
+        foreach (char c in trimmed)
+        {
+            bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c >= '가' && c <= '힣');
+            if (!allowed)
+            {
+                error = "Only Korean, English letters and numbers.";
+                return false;
+            }
         }
 
         // 검사 통과 → 저장

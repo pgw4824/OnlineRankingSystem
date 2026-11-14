@@ -21,6 +21,7 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TMP_InputField nicknameInput; // 닉네임 입력창
     [SerializeField] private Button startButton;           // 시작 버튼
     [SerializeField] private TMP_Text errorText;           // 오류 메시지 표시용 텍스트
+    [SerializeField] private Button quitButton;            // 게임 종료 버튼
 
     [Header("HUD")]
     [SerializeField] private TMP_Text scoreText;           // 게임 중 점수 표시
@@ -58,6 +59,9 @@ public class UIManager : MonoBehaviour
         // 입력창에서 Enter를 누르면(onSubmit) 시작 버튼과 같은 동작을 한다.
         // "_ => OnStartClicked()" 는 람다식: onSubmit이 넘겨주는 입력 문자열(_)은 쓰지 않고 함수만 호출한다.
         nicknameInput.onSubmit.AddListener(_ => OnStartClicked());
+
+        // QUIT 버튼 → 게임 종료. Application.Quit()은 빌드(.exe)에서만 동작하고, 에디터 Play 중에는 아무 일도 없다.
+        quitButton.onClick.AddListener(Application.Quit);
 
         // 게임 오버 화면 버튼 3개 → GameManager의 각 함수 실행
         restartButton.onClick.AddListener(gameManager.Restart);
