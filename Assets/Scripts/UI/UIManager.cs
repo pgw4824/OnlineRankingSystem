@@ -40,6 +40,8 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TMP_Text nameColumn;          // 닉네임 열
     [SerializeField] private TMP_Text scoreColumn;         // 점수 열
     [SerializeField] private Button closeButton;           // 랭킹 닫기 버튼
+    // 랭킹 화면 전체에 쓸 한글 폰트. 영어 폰트를 쓰면 한글만 대체 폰트로 그려져 그 줄만 높이가 달라진다.
+    [SerializeField] private TMP_FontAsset rankingFont;
 
     [Header("References")]
     [SerializeField] private GameManager gameManager;     // 게임 시작을 요청할 대상
@@ -51,6 +53,14 @@ public class UIManager : MonoBehaviour
     {
         // 입력창에 12자 넘게 입력 자체를 못 하게 막는다. (숫자는 PlayerSession의 상수를 그대로 사용)
         nicknameInput.characterLimit = PlayerSession.MaxLength;
+
+        // 랭킹 패널 안의 모든 글자(헤더, 세 열, 제목, 버튼)를 한글 폰트로 통일한다 → 줄 높이가 같아진다.
+        // GetComponentsInChildren(true): 꺼져 있는 오브젝트까지 포함해 자식들의 TMP_Text를 모두 찾는다.
+        // font를 바꾸면 TMP가 그 폰트에 맞는 Material도 함께 바꿔준다.
+        foreach (TMP_Text text in rankingPanel.GetComponentsInChildren<TMP_Text>(true))
+        {
+            text.font = rankingFont;
+        }
 
         // AddListener: "이 이벤트가 일어나면 이 함수를 실행해라"라고 등록하는 것.
         // Inspector의 On Click() 칸 대신 코드로 연결해서, 연결 상태를 코드에서 바로 확인할 수 있다.

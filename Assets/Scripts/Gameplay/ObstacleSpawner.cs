@@ -77,4 +77,16 @@ public class ObstacleSpawner : MonoBehaviour
         // 여러 개가 동시에 생겨도 소리는 한 번만 (겹치면 너무 시끄럽다)
         soundManager.PlayMeteor();
     }
+
+    // 화면에 남아 있는 운석을 모두 지운다. 게임 오버 때 GameManager가 호출한다.
+    public void ClearObstacles()
+    {
+        // FindObjectsByType: Scene에 있는 Obstacle 컴포넌트를 모두 찾는다. (None: 정렬하지 않음 → 더 빠름)
+        Obstacle[] obstacles = FindObjectsByType<Obstacle>(FindObjectsSortMode.None);
+        foreach (Obstacle obstacle in obstacles)
+        {
+            // 컴포넌트가 아닌 운석 오브젝트(gameObject) 전체를 지운다.
+            Destroy(obstacle.gameObject);
+        }
+    }
 }

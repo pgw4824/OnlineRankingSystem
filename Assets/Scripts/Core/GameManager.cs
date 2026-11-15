@@ -93,8 +93,11 @@ public class GameManager : MonoBehaviour
         spawner.enabled = false;
         scoreManager.enabled = false;
 
+        // 화면에 남은 운석을 모두 지운다. (멈추기만 하면 게임 오버 화면 뒤에 운석이 그대로 보인다)
+        spawner.ClearObstacles();
+
         // Time.timeScale: 게임 시간의 흐름 속도(1 = 보통, 0 = 정지).
-        // 0으로 하면 Time.deltaTime이 0이 되어 떨어지던 운석과 애니메이션이 그 자리에 멈춘다.
+        // 0으로 하면 Time.deltaTime이 0이 되어 움직임과 애니메이션이 그 자리에 멈춘다.
         Time.timeScale = 0f;
 
         // 배경음을 끄고 충돌음을 낸다. (소리는 timeScale의 영향을 받지 않는다)
