@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement; // SceneManager (Scene 다시 불러오기)
 //
 // - 게임 시작 시 이동·장애물 생성·점수 계산·BGM을 켜고, 충돌 시 게임 오버로 모두 멈춘다.
 // - 다시 시작/메뉴는 Scene을 새로 불러오는 방식 → 운석·점수·레벨·플레이어 위치가 한 번에 처음 상태로 돌아간다.
-// - 랭킹은 IRankingService를 통해서만 다룬다 → 지금은 가짜(Mock), 나중에 서버로 바꿔도 이 파일은 한 줄만 바뀐다.
+// - 랭킹은 IRankingService를 통해서만 다룬다 → Inspector의 useServer 체크 하나로 Mock ↔ 서버를 바꾼다.
 // - MonoBehaviour를 상속했으므로 Scene의 GameObject(GameManager)에 붙여서 사용한다.
 public class GameManager : MonoBehaviour
 {
@@ -18,9 +18,23 @@ public class GameManager : MonoBehaviour
     [SerializeField] private ScoreManager scoreManager; // 시작 전에는 꺼두고, 게임 시작 시 켤 점수 계산기
     [SerializeField] private SoundManager soundManager; // 화면에 맞는 배경음 재생
 
-    // 랭킹 서비스. 인터페이스는 Inspector에 연결할 수 없어서 코드에서 new로 만든다.
-    // ※ 지금은 가짜 데이터(Mock). 서버가 준비되면 이 한 줄만 new ServerRankingService(...)로 바꾸면 된다.
-    private IRankingService rankingService = new MockRankingService();
+    // 랭킹 서버 설정. Inspector에서 바꿀 수 있다.
+    // ※ 서버 주소가 정해지기 전까지는 useServer를 꺼두고 가짜 데이터(Mock)를 사용한다.
+    [SerializeField] private bool useServer = false; // 체크하면 실제 서버, 끄면 Mock
+    [SerializeField] private string serverUrl = "";  // 예) http://localhost:8080
+
+    // 랭킹 서비스. 인터페이스는 Inspector에 연결할 수 없어서 Awake에서 new로 만든다.
+    private IRankingService rankingService;
+
+    // Awake: Start보다 먼저 실행된다 → StartGame에서 쓰기 전에 서비스가 준비된다.
+    private void Awake()
+    {
+        // 게임 코드는 IRankingService만 쓰므로, 어느 쪽을 만들어도 아래 코드는 바뀌지 않는다.
+        if (useServer)
+            rankingService = new ServerRankingService(serverUrl, this); // this: 코루틴을 대신 실행할 GameManager 자신
+        else
+            rankingService = new MockRankingService();
+    }
 
     // 랭킹 화면에 보여줄 인원 수 (기획서: 상위 10명)
     private const int RankingCount = 10;
