@@ -5,7 +5,14 @@
 
 - 엔진: Unity 6 (6000.0.49f1), URP 2D
 - 언어: C#
-- 랭킹 서버(예정): Java Spring Boot + MySQL
+- 랭킹 서버: Java Spring Boot + MySQL
+
+## 시연 영상
+
+https://github.com/user-attachments/assets/e9a7dcdc-ee08-4738-8005-8529e95ee29b
+
+- 랭킹 서버 리포: https://github.com/pgw4824/dodge-ranking-server
+- 실행 순서: MySQL 실행 확인 → IntelliJ에서 서버 실행 → Unity Play (Use Server 체크)
 
 ## 조작 방법
 
@@ -43,8 +50,8 @@ Assets/Scripts
 
 ```
 GameManager ──> IRankingService
-                  ├─ MockRankingService    (지금 사용: 메모리에 저장)
-                  └─ ServerRankingService  (서버 준비 후: HTTP 통신)
+                  ├─ MockRankingService    (Use Server 끔: 메모리에 저장)
+                  └─ ServerRankingService  (Use Server 켬: 랭킹 서버와 HTTP 통신 → MySQL 저장)
 ```
 
 - 서버 응답은 시간이 걸리므로 결과를 콜백(`Action`)으로 받습니다.
@@ -52,9 +59,10 @@ GameManager ──> IRankingService
 - 주소가 비어 있으면 요청을 보내지 않고 실패로 처리합니다.
 - 응답이 5초 안에 없거나 서버 오류이면 실패로 처리하고, 랭킹 화면에 `Failed to load`가 표시됩니다.
 
-## 서버 API 명세 (제안)
+## 서버 API 명세
 
 모든 요청·응답은 JSON입니다.
+서버 구현과 실행 방법은 [랭킹 서버 리포 README](https://github.com/pgw4824/dodge-ranking-server)를 참고하세요.
 
 ### 닉네임 등록 `POST /api/users`
 
@@ -87,7 +95,7 @@ GameManager ──> IRankingService
 
 ## 추후 과제
 
-- Spring Boot + MySQL 랭킹 서버 구현 후 연동 테스트
+- 랭킹 서버 AWS 배포
 - 서버 주소가 `http://`이면 Unity Player Settings의 `Allow downloads over HTTP` 설정 필요 (배포 시에는 `https://` 권장)
 - 점수 등록이 끝난 뒤 랭킹을 조회하도록 순서 보장
 - 서버에서 점수 검증 (조작된 점수 방지)
