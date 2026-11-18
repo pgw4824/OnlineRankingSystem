@@ -7,6 +7,16 @@
 - 언어: C#
 - 랭킹 서버: Java Spring Boot + MySQL
 
+## 다운로드 (Windows)
+
+[최신 버전 다운로드 (Releases)](https://github.com/pgw4824/OnlineRankingSystem/releases/latest)
+
+1. `DodgeSurvival-v1.0-Windows.zip`을 받아 압축을 풉니다.
+2. `Dodge Survival.exe`를 실행합니다.
+
+- 다운로드 버전은 서버 없이 바로 해볼 수 있도록 가짜 랭킹(Mock)으로 동작합니다.
+- 실제 서버와 연동되는 모습은 아래 시연 영상에서 볼 수 있습니다.
+
 ## 시연 영상
 
 https://github.com/user-attachments/assets/e9a7dcdc-ee08-4738-8005-8529e95ee29b
@@ -98,4 +108,3 @@ GameManager ──> IRankingService
 - 랭킹 서버 AWS 배포
 - 서버 주소가 `http://`이면 Unity Player Settings의 `Allow downloads over HTTP` 설정 필요 (배포 시에는 `https://` 권장)
 - 점수 등록이 끝난 뒤 랭킹을 조회하도록 순서 보장
-- 서버에서 점수 검증 (조작된 점수 방지)
