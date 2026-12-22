@@ -108,3 +108,7 @@ GameManager ──> IRankingService
 - 랭킹 서버 AWS 배포
 - 서버 주소가 `http://`이면 Unity Player Settings의 `Allow downloads over HTTP` 설정 필요 (배포 시에는 `https://` 권장)
 - 점수 등록이 끝난 뒤 랭킹을 조회하도록 순서 보장
+
+## 에셋 출처
+
+UI 이미지와 사운드는 AI 도구로 직접 생성했습니다. 폰트는 Noto Sans KR(OFL)을 사용했습니다.
